@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { ANY, SORTS, below, countdown, day, money } from './data.js'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useInView } from 'motion/react'
+import { ANY, LOTS, SORTS, below, countdown, day, money, sqft } from './data.js'
+
+const ease = [0.16, 1, 0.3, 1]
 
 export function Countdown({ to }) {
   const [now, setNow] = useState(Date.now)
@@ -11,33 +13,63 @@ export function Countdown({ to }) {
   return <time dateTime={new Date(to).toISOString()}>{countdown(to - now)}</time>
 }
 
-export const facts = (l) => [l.area, l.beds ? `${l.beds} BHK` : l.type, `${l.sqft.toLocaleString('en-IN')} sq ft`].join(', ')
+export const facts = (l) => [l.area, l.beds ? `${l.beds} BHK` : l.type, sqft(l.sqft)].join(', ')
 
-function Card({ lot, onOpen, i }) {
+const part = (t, options) => new Date(t).toLocaleDateString('en-IN', options)
+
+function Row({ lot, active, onActive, onOpen }) {
   return (
-    <motion.li layout className="card"
-      initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.6, delay: (i % 3) * 0.07, ease: [0.16, 1, 0.3, 1], layout: { duration: 0.45, delay: 0 } }}>
-      <div className="card-photo">
-        <img src={`/img/${lot.img}.jpg`} alt="" loading="lazy" width="1200" height="900" />
-        <span className={`when ${lot.soon ? 'is-soon' : ''}`}>
-          {lot.soon ? <>Deposit closes in <Countdown to={lot.due} /></> : <>Auction {day(lot.at)}</>}
-        </span>
+    <motion.li layout="position" className={`row ${active ? 'active' : ''}`}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, layout: { duration: 0.45, ease } }}
+      // a thin line across mid-screen: whichever row is on it owns the photo
+      onViewportEnter={onActive} viewport={{ margin: '-50% 0px -49% 0px' }}
+      // scrolling under a resting mouse also fires this, with no movement, so ignore that
+      onPointerMove={(e) => (e.movementX || e.movementY) && onActive()} onFocus={onActive}>
+      <img className="row-photo" src={`/img/${lot.img}.webp`} alt="" loading="lazy" width="1200" height="900" />
+      <time className="date" dateTime={new Date(lot.at).toISOString()}>
+        <b>{part(lot.at, { day: 'numeric' })}</b>
+        <span>{part(lot.at, { month: 'short' })}, {part(lot.at, { weekday: 'short' })}</span>
+      </time>
+      <div className="row-main">
+        <h3><button type="button" onClick={() => onOpen(lot)}>{lot.title}</button></h3>
+        <p className="muted">{facts(lot)}</p>
+        {lot.soon && <p className="soon">Deposit closes in <Countdown to={lot.due} /></p>}
       </div>
-      <h3><button type="button" onClick={() => onOpen(lot)}>{lot.title}</button></h3>
-      <p className="muted">{facts(lot)}</p>
-      <div className="price">
-        <div><span>Reserve price</span><strong>{money(lot.reserve)}</strong></div>
+      <div className="row-price">
+        <strong>{money(lot.reserve)}</strong>
         <em>{below(lot)}% below market</em>
       </div>
     </motion.li>
   )
 }
 
+// The pinned photo. Each new home wipes up over the last one.
+function Stage({ lot, onOpen }) {
+  const ref = useRef(null)
+  const near = useInView(ref, { once: true, margin: '600px' })
+  useEffect(() => {
+    if (near) LOTS.forEach((l) => { new Image().src = `/img/${l.img}.webp` })
+  }, [near])
+
+  return (
+    <div className="stage" ref={ref} onClick={() => onOpen(lot)}>
+      <AnimatePresence initial={false}>
+        <motion.div key={lot.id} className="stage-photo"
+          initial={{ clipPath: 'inset(100% 0% 0% 0%)' }} animate={{ clipPath: 'inset(0% 0% 0% 0%)' }} exit={{ opacity: 0.99 }} transition={{ duration: 0.75, ease }}>
+          <motion.img src={`/img/${lot.img}.webp`} alt="" loading="lazy" initial={{ scale: 1.2 }} animate={{ scale: 1 }} transition={{ duration: 1.1, ease }} />
+        </motion.div>
+      </AnimatePresence>
+      <p className="stage-note">Auction {day(lot.at)}</p>
+    </div>
+  )
+}
+
 export default function Listings({ lots, filters, reset, onOpen }) {
   const [sort, setSort] = useState('Auction date')
+  const [activeId, setActiveId] = useState(null)
   const filtered = Object.keys(ANY).some((k) => filters[k] !== ANY[k])
   const shown = [...lots].sort(SORTS[sort])
+  const active = shown.find((l) => l.id === activeId) ?? shown[0]
 
   return (
     <section className="wrap" id="auctions" aria-labelledby="auctions-h">
@@ -56,12 +88,16 @@ export default function Listings({ lots, filters, reset, onOpen }) {
           <svg className="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 4.5l5 5 5-5" /></svg>
         </label>
       </div>
-      <ul className="grid">
-        <AnimatePresence mode="popLayout">
-          {shown.map((l, i) => <Card key={l.id} lot={l} i={i} onOpen={onOpen} />)}
-        </AnimatePresence>
-      </ul>
-      {!lots.length && (
+      {active ? (
+        <div className="calendar">
+          <ul>
+            <AnimatePresence mode="popLayout" initial={false}>
+              {shown.map((l) => <Row key={l.id} lot={l} active={l === active} onActive={() => setActiveId(l.id)} onOpen={onOpen} />)}
+            </AnimatePresence>
+          </ul>
+          <Stage lot={active} onOpen={onOpen} />
+        </div>
+      ) : (
         <div className="empty">
           <h3>No homes match this search</h3>
           <p className="muted">Try a wider reserve price or another neighbourhood.</p>

@@ -68,7 +68,8 @@ export default function Detail({ lot, onClose }) {
   return (
     <dialog ref={ref} className="drawer" aria-labelledby="detail-h" onCancel={(e) => { e.preventDefault(); onClose() }} onClose={onClose}>
       <motion.div className="drawer-shade" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} />
-      <motion.div className="drawer-panel" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%', transition: { duration: 0.35, ease: [0.5, 0, 0.8, 0.3] } }} transition={{ duration: 0.65, ease }}>
+      {/* a whole transform string, not x, so the browser runs the slide off the main thread */}
+      <motion.div className="drawer-panel" initial={{ transform: 'translateX(100%)' }} animate={{ transform: 'translateX(0%)' }} exit={{ transform: 'translateX(100%)', transition: { duration: 0.3, ease: [0.4, 0, 1, 1] } }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
         <div className="drawer-head">
           <span>Lot {lot.id}</span>
           <button type="button" className="close" aria-label="Close" onClick={onClose}>
@@ -77,7 +78,7 @@ export default function Detail({ lot, onClose }) {
         </div>
         <div className="drawer-scroll" tabIndex={-1}>
           <div className="drawer-photo">
-            <motion.img src={`/img/${lot.img}.jpg`} alt="" initial={{ scale: 1.15 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease }} />
+            <img src={`/img/${lot.img}.webp`} alt="" decoding="async" />
           </div>
           <div className="drawer-body">
             <h2 id="detail-h">{lot.title}</h2>
@@ -91,11 +92,11 @@ export default function Detail({ lot, onClose }) {
               <li className="next"><span>Deposit due</span><b>{day(lot.due)}</b><small>in <Countdown to={lot.due} /></small></li>
               <li><span>Bank’s auction</span><b>{day(lot.at)}</b><small>{time(lot.at)}</small></li>
             </ol>
-            {sections.map(([title, body], i) => (
-              <motion.section key={title} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 + i * 0.08, ease }}>
+            {sections.map(([title, body]) => (
+              <section key={title}>
                 <h3>{title}</h3>
                 {body}
-              </motion.section>
+              </section>
             ))}
           </div>
         </div>

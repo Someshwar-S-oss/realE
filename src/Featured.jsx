@@ -20,7 +20,7 @@ export default function Featured({ onOpen }) {
   return (
     <section className="featured" id="featured" ref={ref} aria-labelledby="featured-h">
       <div className="featured-photo">
-        <motion.img src={`/img/${lot.img}.jpg`} alt="Pool and terraces of the villa" style={{ y, scale: 1.18 }} loading="lazy" />
+        <motion.img src={`/img/${lot.img}.webp`} alt="Pool and terraces of the villa" style={{ y, scale: 1.18 }} loading="lazy" />
       </div>
       <div className="featured-panel">
         <h2 id="featured-h">{lot.title}</h2>

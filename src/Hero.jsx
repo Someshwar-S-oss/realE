@@ -41,8 +41,8 @@ export default function Hero({ filters, set, count, onSearch }) {
           {/* .scene keeps the photo's aspect ratio, so the beam stays pinned to the lighthouse */}
           <div className="scene">
             <picture>
-              <source media="(max-width: 640px)" srcSet="/img/hero-phone.jpg" />
-              <img src="/img/hero.jpg" alt="Marina Beach at dusk, with the lighthouse and city lights along the shore" fetchPriority="high" />
+              <source media="(max-width: 640px)" srcSet="/img/hero-phone.webp" />
+              <img src="/img/hero.webp" alt="Marina Beach at dusk, with the lighthouse and city lights along the shore" fetchPriority="high" />
             </picture>
             <Lighthouse />
           </div>

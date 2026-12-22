@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import Hero from './Hero.jsx'
 import Listings from './Listings.jsx'
@@ -29,9 +29,9 @@ const FAQ = [
   ['What happens to my deposit if I lose?', 'It is refunded without interest. If you win and don’t pay on time, the lender can keep it.'],
 ]
 
-export default function App() {
+// Opening a property only changes App's own state, so the page behind it shouldn't re-render.
+const Page = memo(function Page({ onOpen }) {
   const [filters, setFilters] = useState(ANY)
-  const [lot, setLot] = useState(null)
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
   const lots = filterLots(LOTS, filters)
   const toListings = () => document.getElementById('auctions').scrollIntoView()
@@ -39,8 +39,8 @@ export default function App() {
   return (
     <>
       <Hero filters={filters} set={set} count={lots.length} onSearch={toListings} />
-      <Listings lots={lots} filters={filters} reset={() => setFilters(ANY)} onOpen={setLot} />
-      <Featured onOpen={setLot} />
+      <Listings lots={lots} filters={filters} reset={() => setFilters(ANY)} onOpen={onOpen} />
+      <Featured onOpen={onOpen} />
 
       <section className="wrap" id="areas" aria-labelledby="areas-h">
         <h2 id="areas-h">Pick a neighbourhood</h2>
@@ -50,7 +50,7 @@ export default function App() {
             return (
               <motion.li key={area} {...rise} transition={{ duration: 0.6, delay: (i % 2) * 0.06, ease }}>
                 <button type="button" onClick={() => { setFilters({ ...ANY, area }); toListings() }}>
-                  <img src={`/img/${here[0].img}.jpg`} alt="" loading="lazy" />
+                  <img src={`/img/${here[0].img}.webp`} alt="" loading="lazy" />
                   <b>{area}</b>
                   <span>{here.length} {here.length === 1 ? 'home' : 'homes'}, from {money(Math.min(...here.map((l) => l.reserve)))}</span>
                 </button>
@@ -96,7 +96,15 @@ export default function App() {
       <WhatsApp className="float" message={`Hi ${SITE}, I have a question about buying at auction.`}>
         <span><b>Chat with us</b>On WhatsApp</span>
       </WhatsApp>
+    </>
+  )
+})
 
+export default function App() {
+  const [lot, setLot] = useState(null)
+  return (
+    <>
+      <Page onOpen={setLot} />
       <AnimatePresence>{lot && <Detail key={lot.id} lot={lot} onClose={() => setLot(null)} />}</AnimatePresence>
     </>
   )
